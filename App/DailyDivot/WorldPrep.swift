@@ -143,11 +143,11 @@ extension WorldBuilder {
                 if h < H.lostBelow + 5 { key = "#1b1530" }
                 else if let sea = th.sea, h < sea - 0.2 { key = "#e8c98a" }
                 for bd in H.bands where bd.kind != .void && abs((cx - bd.x) * bd.tx + (cz - bd.z) * bd.tz) < bd.halfWidth && h < bd.base - 1 {
-                    key = bd.kind == .lava ? "#3a1a1a" : "#2d6f9a"
+                    key = bd.kind == .lava ? "#3a1a1a" : Kit.Course.waterDeep
                 }
                 // Only squares wholly under water: a half-dry one would show as a dark tooth on the bank.
                 let top = Double(max(pa.y, pb.y, pc.y, pd.y))
-                for (i, p) in H.ponds.enumerated() where hypot(cx - p.x, cz - p.z) < p.r + 2 && top < levels[i] { key = "#2d6f9a" }
+                for (i, p) in H.ponds.enumerated() where hypot(cx - p.x, cz - p.z) < p.r + 2 && top < levels[i] { key = Kit.Course.waterDeep }
                 // Mown stripes on the fairway.
                 let stripe = s == th.fair && Int((v / 11).rounded(.down)) % 2 != 0
                 let m = material(TileColor(hex: key, stripe: stripe))
