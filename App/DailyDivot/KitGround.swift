@@ -93,26 +93,16 @@ extension WorldBuilder {
         // The rim is wide enough to read from the tee, where fairway and rough are close in colour.
         let inner = fw - 0.9
         band(inner, col(Kit.Course.fairway))
-        // Inner stripes end square, so the tee end shows no rings.
-        ctx.setLineCap(.butt)
-        for k in 1..<3 {
-            band(inner * (1 - Double(k) / 3), col(k % 2 == 0 ? Kit.Course.fairway : Kit.Course.fairwayStripe))
-        }
+        // Inner stripes start a few yards up the fairway, so the tee sits on a plain patch of fairway
+        // (flat, no pattern: the picked look for the tee) with no frame or box round it.
+        let stripeLine = CGMutablePath()
+        stripeLine.addLines(between: stride(from: 7.0, through: H.length, by: 1.5).map { t in
+            let p = H.point(at: t); return CGPoint(x: p.x, y: p.z)
+        })
         ctx.setLineCap(.round)
-
-        // Tee box: flat, no pattern, a soft rounded shape square to the hole, with the same rim as the fairway.
-        do {
-            let tw = 3.2, tl = 2.6
-            let frame = CGAffineTransform(a: Rt.x, b: Rt.z, c: D.x, d: D.z, tx: H.tee.x, ty: H.tee.z)
-            func box(_ g: Double) -> CGPath {
-                let r = CGRect(x: -tw - g, y: -tl - g, width: 2 * (tw + g), height: 2 * (tl + g))
-                var t = frame
-                return CGPath(roundedRect: r, cornerWidth: 1.8 + g, cornerHeight: 1.8 + g, transform: &t)
-            }
-            ctx.saveGState(); ctx.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadow)
-            ctx.addPath(box(0)); ctx.setFillColor(rim(Kit.Course.fairway)); ctx.fillPath()
-            ctx.restoreGState()
-            ctx.addPath(box(-0.5)); ctx.setFillColor(col(Kit.Course.fairway)); ctx.fillPath()
+        for k in 1..<3 {
+            ctx.addPath(stripeLine); ctx.setLineWidth(2 * inner * (1 - Double(k) / 3))
+            ctx.setStrokeColor(col(k % 2 == 0 ? Kit.Course.fairway : Kit.Course.fairwayStripe)); ctx.strokePath()
         }
 
         // Green with its fringe: flat, no pattern.
