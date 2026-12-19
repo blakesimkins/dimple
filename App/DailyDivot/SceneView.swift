@@ -1,6 +1,7 @@
 import SwiftUI
 import RealityKit
 import UIKit
+import Combine
 
 /// Shows a RealityKit scene (the course, the ball maker) and calls `onUpdate` every frame.
 ///
