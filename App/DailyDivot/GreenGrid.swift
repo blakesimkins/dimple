@@ -139,7 +139,7 @@ final class GreenGrid {
         }
     }
 
-    private static func model(_ p: [SIMD3<Float>], _ i: [UInt32], _ m: UnlitMaterial) -> ModelComponent? {
+    private static func model(_ p: [SIMD3<Float>], _ i: [UInt32], _ m: RealityKit.Material) -> ModelComponent? {
         guard !p.isEmpty else { return nil }
         var d = MeshDescriptor(name: "grid")
         d.positions = MeshBuffers.Positions(p)
