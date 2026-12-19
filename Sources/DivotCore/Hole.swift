@@ -83,6 +83,9 @@ public final class Hole: @unchecked Sendable {
     public internal(set) var spinRules = false
     /// Practice worlds (not scored online) get the spin rules on any date.
     public func useSpinRules() { spinRules = true }
+    /// Courses from `HoleGenerator.pinOutFromDay` on: the flagstick is out for putts (see `Physics.step`).
+    public internal(set) var pinOutForPutts = false
+    public func usePinOutForPutts() { pinOutForPutts = true }
 
     /// Bounciness and rolling friction of a surface on this hole, with its rules and conditions.
     func bounce(_ s: Surface) -> Double { conditions.bounce(s, base: spinRules ? Surface.softRough[s]?.e : nil) }

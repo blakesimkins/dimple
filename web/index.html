@@ -447,6 +447,8 @@ const BRK_DAY=18;
 const POND_DAY=20;
 // Softer roll-out and mid-air swipe spin from course day SPIN_DAY on (DivotCore HoleGenerator.spinFromDay).
 const SPIN_DAY=17;
+// The flagstick is out for putts from course day PIN_DAY on (DivotCore HoleGenerator.pinOutFromDay).
+const PIN_DAY=21;
 // Under those rules: rough grabs the ball, and each club's natural spin (driver, iron, wedge, putter).
 const ROUGH2={rough:{e:.12,mu:2.2},oob:{e:.12,mu:2.4}};
 const SPIN2=[.27,.4,.6,0];
@@ -462,7 +464,7 @@ function spinKick(b,dec,f,tvx,tvy,tvz){const tl=Math.hypot(tvx,tvy,tvz)*f;if(tl<
  b.vx+=tvx*f*m;b.vy+=tvy*f*m;b.vz+=tvz*f*m}
 function swipe(H,club,dir){const b=ball;if(!H.spn||!SWIPE[club]||!b.air||b.land||b.sw||(dir!==1&&dir!==-1))return 0;const k=b.vy>0?1:.5;b.sw=dir*k*SWIPE[club];return k}
 function joinPonds(H){let ch=true;while(ch){ch=false;const P=H.ponds;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(Math.hypot(a.x-b.x,a.z-b.z)<a.r+b.r+8&&a.base!==b.base){const m=Math.min(a.base,b.base);a.base=m;b.base=m;ch=true}}}}
-function holeOf(co,i){const h=co.holes[i];if(!h.built){h.built=genHole(co.th,rng(h.seed),h.p);h.built.brk=co.th.kind==='terrain'&&dayNum(co.date)>=BRK_DAY;if(co.th.kind==='terrain'&&dayNum(co.date)>=POND_DAY)joinPonds(h.built);h.built.spn=dayNum(co.date)>=SPIN_DAY}return h.built}
+function holeOf(co,i){const h=co.holes[i];if(!h.built){h.built=genHole(co.th,rng(h.seed),h.p);h.built.brk=co.th.kind==='terrain'&&dayNum(co.date)>=BRK_DAY;if(co.th.kind==='terrain'&&dayNum(co.date)>=POND_DAY)joinPonds(h.built);h.built.spn=dayNum(co.date)>=SPIN_DAY;h.built.pout=dayNum(co.date)>=PIN_DAY}return h.built}
 // The green's gentle tilt and roll, flat right around the cup (DivotCore Hole.greenBreak).
 function gBrk(H,x,z){if(!H.brk)return 0;const dx=x-H.cup.x,dz=z-H.cup.z,p=H.ph,a=p[0]+p[3];
  return(.06*(dx*psin(a)+dz*pcos(a))+.32*psin(dx*.3+p[1])*pcos(dz*.26+p[2]))*sstep(1.2,3.5,Math.hypot(dx,dz))}
@@ -491,7 +493,7 @@ function phys(H,dt){
   if(b.y>o.y1){if(d<o.r)contact(0,1,0,o.y1+R-b.y,o.s);else{const ex=b.x-(o.x+dx/d*o.r),ez=b.z-(o.z+dz/d*o.r),ey=b.y-o.y1,dd=Math.hypot(ex,ey,ez);if(dd<R&&dd>1e-6)contact(ex/dd,ey/dd,ez/dd,R-dd,o.s)}}
   else if(d>1e-6)contact(dx/d,0,dz/d,o.r+R-d,o.s)}
  // The flagstick: a thin pole a flying ball can clank off. It loses most of its speed and drops near the hole.
- if(b.air){const dx=b.x-H.cup.x,dz=b.z-H.cup.z,d=Math.hypot(dx,dz),pr=.15;
+ if(b.air&&!(H.pout&&b.putt)){const dx=b.x-H.cup.x,dz=b.z-H.cup.z,d=Math.hypot(dx,dz),pr=.15;
   if(d<pr+R&&d>1e-6&&b.y>H.cup.y+R&&b.y<H.cup.y+9){const nx=dx/d,nz=dz/d,vn=b.vx*nx+b.vz*nz;b.x+=nx*(pr+R-d);b.z+=nz*(pr+R-d);
    if(vn<0){b.vx-=1.3*vn*nx;b.vz-=1.3*vn*nz;b.vx*=.35;b.vz*=.35;b.spin=0;b.sw=0;b.land=true;b.pinHits=(b.pinHits||0)+1}}}
  b.air=!any;
@@ -724,7 +726,7 @@ function shotVel(p,offYaw){
  const a=c.loft*Math.PI/180;return[dx*v*pcos(a),v*psin(a),dz*v*pcos(a)]}
 function hit(p,off){
  const v=shotVel(p,off);lastRest={x:ball.x,y:ball.y,z:ball.z};
- ball.vx=v[0];ball.vy=v[1];ball.vz=v[2];ball.y+=.02;ball.moving=true;ball.restT=0;ball.flyT=0;ball.trail=[];ball.air=club!==3;ball.spin=clubSpin(H,club);ball.sw=0;ball.land=false;swiped=false;
+ ball.vx=v[0];ball.vy=v[1];ball.vz=v[2];ball.y+=.02;ball.moving=true;ball.restT=0;ball.flyT=0;ball.trail=[];ball.air=club!==3;ball.putt=club===3;ball.spin=clubSpin(H,club);ball.sw=0;ball.land=false;swiped=false;
  game.n++;if(!game.practice){round.n=game.n;round.pos={...lastRest};saveRound()}
  $('#hint').hidden=true;LS.set('dd3.hinted',1);updHud();
 }

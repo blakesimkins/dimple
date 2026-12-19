@@ -478,7 +478,7 @@ final class Game {
         if holeIndex == 0 || cards.isEmpty { roundConditions = practiceConditions }
         h.apply(worldID == "daily" || worldID == "challenge" ? .standard : tutorial ? Conditions(wind: .calm) : roundConditions)
         // Spin and the softer roll-out are on in practice at once; online courses follow the course date.
-        if worldID != "daily" && worldID != "challenge" { h.useSpinRules() }
+        if worldID != "daily" && worldID != "challenge" { h.useSpinRules(); h.usePinOutForPutts() }
         playGeneration += 1
         play = HolePlay(hole: h)
         trail = []

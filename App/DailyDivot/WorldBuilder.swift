@@ -45,6 +45,9 @@ enum WorldBuilder {
         ModelEntity(mesh: .generateSphere(radius: Float(r)), materials: [matte(hex)])
     }
 
+    /// How thick the green disc on a block world's green block is (its top sits this far above the block).
+    nonisolated static let platformGreenLift = 0.08
+
     static func cylinder(_ r: Double, _ h: Double, _ hex: String) -> ModelEntity {
         ModelEntity(mesh: .generateCylinder(height: Float(h), radius: Float(r)), materials: [matte(hex)])
     }
@@ -225,8 +228,9 @@ enum WorldBuilder {
             }
             if o.green {
                 let lx = H.cup.x - o.x, lz = H.cup.z - o.z, c = cos(o.yaw), s = sin(o.yaw)
-                let gp = cylinder(H.greenRadius, 0.08, SurfaceColor.of(th.green))
-                g.addChild(at(gp, lx * c - lz * s, o.hy + 0.04, lx * s + lz * c))
+                let lift = platformGreenLift
+                let gp = cylinder(H.greenRadius, lift, SurfaceColor.of(th.green))
+                g.addChild(at(gp, lx * c - lz * s, o.hy + lift / 2, lx * s + lz * c))
             }
             world.addChild(g)
         }
