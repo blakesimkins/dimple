@@ -2,22 +2,16 @@ import RealityKit
 import UIKit
 import DivotCore
 
-/// Surface colours from the web game.
+/// Surface colours, from the Dimple Kit palette.
 enum SurfaceColor {
-    static let hex: [Surface: String] = [
-        .fair: "#78db6a", .rough: "#4caa5c", .sand: "#ffe399", .green: "#a8f088",
-        .wood: "#c4874e", .bounce: "#ff6b8b", .ice: "#b5def3", .snow: "#ffffff",
-        .roof: "#8a8ea3", .turf: "#7be06a", .carpet: "#e0734f", .counter: "#f4f1ea",
-        .rock: "#6a5866", .ash: "#9a8183", .moon: "#aeabbd", .dust: "#8c889c",
-        .metal: "#b4bccc", .rug: "#6fd0a8", .floor: "#b77a4b", .oob: "#4caa5c",
-    ]
-    static func of(_ s: Surface) -> String { hex[s] ?? "#78db6a" }
+    static let hex: [Surface: String] = Kit.surface
+    static func of(_ s: Surface) -> String { hex[s] ?? Kit.Course.fairway }
     /// The world's own tint, where it has one: Red Rock's desert is red sand, not moon dust.
     static func of(_ s: Surface, in th: Theme) -> String { th.id == "redrock" && s == .dust ? "#e0a070" : of(s) }
     /// The chosen look (cartoon + clay blend): outline ink and the extra grass tones.
-    static let ink = "#2b2541"
-    static let firstCut = "#62c066"
-    static let fringe = "#94e47a"
+    static let ink = Kit.ink
+    static let firstCut = Kit.Course.firstCut
+    static let fringe = Kit.Course.fringe
 }
 
 @MainActor
@@ -119,7 +113,7 @@ enum WorldBuilder {
             desc.primitives = .triangles(idx)
             if let m = try? MeshResource.generate(from: [desc]) { e.addChild(ModelEntity(mesh: m, materials: [matte(c)])) }
         }
-        band(cupRadius, cupRadius + 0.22, 1, green.mixed(with: UIColor(hex: "#2b2541"), 0.18))
+        band(cupRadius, cupRadius + 0.22, 1, green.mixed(with: UIColor(hex: Kit.ink), 0.18))
         band(cupRadius + 0.22, Float(cupGap + 1.6), 6, green)
         return e
     }
@@ -183,7 +177,7 @@ enum WorldBuilder {
             // Real courses: same as the unmapped ground; by the ocean, open sea all round.
             let baseColor = th.sea != nil ? "#e8c98a" : (th.id == "house" ? "#b77a4b"
                 : (th.id == "coast" ? "#2a7fa8"
-                : (!H.shapes.isEmpty && ["wasatch", "lowcountry"].contains(th.id) ? "#3f9450" : SurfaceColor.of(th.oob, in: th))))
+                : (!H.shapes.isEmpty && ["wasatch", "lowcountry"].contains(th.id) ? Kit.Course.outOfBounds : SurfaceColor.of(th.oob, in: th))))
             let base = ModelEntity(mesh: .generatePlane(width: 4000, depth: 4000), materials: [matte(baseColor)])
             world.addChild(at(base, 0, baseY, 0))
         } else {
@@ -201,7 +195,7 @@ enum WorldBuilder {
         for b in H.bands where b.kind != .void {
             let lava = b.kind == .lava
             let m = ModelEntity(mesh: .generateBox(width: Float((H.fairwayHalfWidth + 60) * 2), height: 0.1, depth: Float(b.halfWidth * 2 + 6)),
-                                materials: [lava ? glow("#ff6a2b") : matte("#36a9e6")])
+                                materials: [lava ? glow("#ff6a2b") : matte(Kit.Course.water)])
             m.orientation = simd_quatf(angle: Float(atan2(b.tx, b.tz)), axis: [0, 1, 0])
             world.addChild(at(m, b.x, b.base - 1.2, b.z))
         }
@@ -358,7 +352,8 @@ enum WorldBuilder {
             desc.materials = .perFace(faceMat)
             guard let mesh = try? MeshResource.generate(from: [desc]) else { return nil }
             return ModelEntity(mesh: mesh, materials: colors.map { c in
-                matte(c.stripe ? UIColor(hex: c.hex).mixed(with: .white, 0.13) : UIColor(hex: c.hex))
+                matte(!c.stripe ? UIColor(hex: c.hex)
+                    : c.hex == Kit.Course.fairway ? UIColor(hex: Kit.Course.fairwayStripe) : UIColor(hex: c.hex).mixed(with: .white, 0.13))
             })
         case let .picture(pos, nrm, uv, idx, image):
             guard let tex = try? TextureResource.make(image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { return nil }
@@ -378,12 +373,12 @@ enum WorldBuilder {
     nonisolated static func realColor(_ k: RealShape.Kind, _ th: Theme, whiteSand: Bool = false) -> String {
         switch k {
         // Real courses: a calmer fairway than Dimple's lime, so the brighter green stands out on it.
-        case .green: return "#9ee68a"
-        case .tee, .fairway: return "#6fbf5c"
+        case .green: return Kit.Course.green
+        case .tee, .fairway: return Kit.Course.fairway
         case .bunker: return whiteSand ? "#f4f2ea" : SurfaceColor.of(th.bunker ?? th.rough, in: th)
-        case .water: return "#2d6f9a"
+        case .water: return Kit.Course.waterDeep
         case .rough: return SurfaceColor.of(th.rough, in: th)
-        case .woods: return "#469a52"
+        case .woods: return Kit.Course.woods
         case .scrub: return th.id == "redrock" ? "#b9a066" : "#5aa458"
         case .rock: return "#4a4146"
         }
@@ -416,7 +411,7 @@ enum WorldBuilder {
             }
         }
         switch k {
-        case .none: return red ? SurfaceColor.of(th.oob, in: th) : "#3f9450"
+        case .none: return red ? SurfaceColor.of(th.oob, in: th) : Kit.Course.outOfBounds
         case .grass: return "#5bb05e"
         case .dryGrass: return red ? "#b5a56c" : "#6f9a52"
         case .trees: return "#3f8a4a"
@@ -494,7 +489,7 @@ enum WorldBuilder {
         guard let ctx = CGContext(data: nil, width: W, height: Hp, bitsPerComponent: 8, bytesPerRow: W * 4, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         // Outside the mapped ground: a shade darker than rough on grass worlds, desert on Red Rock.
-        let outside = th.id == "redrock" ? SurfaceColor.of(th.oob, in: th) : "#3f9450"
+        let outside = th.id == "redrock" ? SurfaceColor.of(th.oob, in: th) : Kit.Course.outOfBounds
         ctx.setFillColor(UIColor(hex: outside).cgColor)
         ctx.fill(CGRect(x: 0, y: 0, width: W, height: Hp))
         // World (x, z) to picture pixels: across the hole (u) to x, along it (v) to y.
@@ -527,7 +522,7 @@ enum WorldBuilder {
                 // Mown stripes across the hole every 11 yards, clipped to the fairway.
                 ctx.saveGState()
                 ctx.addPath(path(sh.rings)); ctx.clip(using: .evenOdd)
-                ctx.setFillColor(UIColor(hex: realColor(.fairway, th)).mixed(with: .white, 0.06).cgColor)
+                ctx.setFillColor(UIColor(hex: Kit.Course.fairwayStripe).cgColor)
                 var v = (v0 / 22).rounded(.down) * 22 + 11
                 while v < v1 {
                     let a = (x: D.x * v + Rt.x * -U, z: D.z * v + Rt.z * -U), b = (x: D.x * v + Rt.x * U, z: D.z * v + Rt.z * U)
@@ -685,7 +680,7 @@ enum WorldBuilder {
         d.normals = MeshBuffers.Normals(Array(repeating: SIMD3<Float>(0, 1, 0), count: pos.count))
         d.primitives = .triangles(idx)
         guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
-        return ModelEntity(mesh: mesh, materials: [matte("#3fb2f2")])
+        return ModelEntity(mesh: mesh, materials: [matte(Kit.Course.water)])
     }
 
     /// An inverted-hull outline: a slightly bigger copy, drawn inside-out in ink.

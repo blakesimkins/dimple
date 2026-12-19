@@ -138,7 +138,7 @@ final class GreenGrid {
             return
         }
         let pale = ["glacier", "moon"].contains(H.theme.id)
-        let ink = UIColor(hex: "#2b2541")
+        let ink = UIColor(hex: Kit.ink)
         let lineColor = pale ? ink : .white
         let hot = pale ? UIColor(hex: "#3a86ff") : UIColor(hex: "#ffc21a")
         flat.model = Self.model(L.flat.p, L.flat.i, Self.mat(lineColor, pale ? 0.35 : 0.22))
