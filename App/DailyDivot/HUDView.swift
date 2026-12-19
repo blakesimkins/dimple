@@ -335,7 +335,7 @@ struct ScoreCardView: View {
                     StreakBadge(days: game.stats.streak, best: game.stats.bestStreak ?? 0)
                 }
             } else {
-                Text("Hole \(game.course.number(game.cards.count - 1)) · \(game.cards.count) of \(game.course.pars.count) · par \(par)").font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(Ink.muted)
+                Text("Hole \(game.course.number(max(game.cards.count - 1, 0))) · \(game.cards.count) of \(game.course.pars.count) · par \(par)").font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(Ink.muted)
                 Text(n == 1 ? "Hole in one!" : n >= HolePlay.maxStrokes ? "Picked up" : Game.scoreName(n - par))
                     .font(.system(size: 30, weight: .black, design: .rounded))
                 Text("\(n) \(n == 1 ? "stroke" : "strokes") · total \(game.toParText)").font(.system(size: 16, weight: .black, design: .rounded))
