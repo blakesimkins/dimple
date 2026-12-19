@@ -88,3 +88,37 @@ extension Entity {
         if #available(iOS 18.0, *) { components.set(DynamicLightShadowComponent(castsShadow: false)) }
     }
 }
+
+extension Entity {
+    /// Fades the entity (OpacityComponent is iOS 18+; on iOS 17 it just shows or hides).
+    func setOpacity(_ k: Float) {
+        if #available(iOS 18.0, *) { components.set(OpacityComponent(opacity: k)) }
+        else { isEnabled = k > 0.02 }
+    }
+}
+
+enum FlatMaterial {
+    /// A flat colour (or picture) that ignores lighting, with a chosen face culling and optional
+    /// see-through. Unlit materials only got `faceCulling` in iOS 18, so iOS 17 uses a physically based
+    /// material that is black except for glowing in the colour, which looks nearly the same.
+    static func make(_ c: UIColor, texture: TextureResource? = nil,
+                     culling: MaterialParameterTypes.FaceCulling, opacity: Float? = nil) -> RealityKit.Material {
+        if #available(iOS 18.0, *) {
+            var m = UnlitMaterial.flat()
+            m.color = texture.map { .init(tint: .white, texture: .init($0)) } ?? .init(tint: c)
+            if let opacity { m.blending = .transparent(opacity: .init(floatLiteral: opacity)) }
+            m.faceCulling = culling
+            return m
+        }
+        var m = PhysicallyBasedMaterial()
+        m.baseColor = .init(tint: .black)
+        m.emissiveColor = texture.map { .init(color: .white, texture: .init($0)) } ?? .init(color: c)
+        m.emissiveIntensity = 1
+        m.roughness = .init(floatLiteral: 1)
+        m.metallic = .init(floatLiteral: 0)
+        m.specular = .init(floatLiteral: 0)
+        if let opacity { m.blending = .transparent(opacity: .init(floatLiteral: opacity)) }
+        m.faceCulling = culling
+        return m
+    }
+}

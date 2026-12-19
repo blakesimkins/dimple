@@ -119,10 +119,7 @@ final class SceneRig {
 
         // The flight arc: a flat, see-through white ribbon that always faces the camera.
         // Rebuilt when the aim changes or the camera has moved enough to change how it faces.
-        var tubeMat = UnlitMaterial.flat()
-        tubeMat.color = .init(tint: .white)
-        tubeMat.blending = .transparent(opacity: .init(floatLiteral: 0.4))
-        tubeMat.faceCulling = .none
+        let tubeMat = FlatMaterial.make(.white, culling: .none, opacity: 0.4)
         arcTube.model = ModelComponent(mesh: .generateSphere(radius: 0.01), materials: [tubeMat])
         arcTube.isEnabled = false
         root.addChild(arcTube)
@@ -289,7 +286,7 @@ final class SceneRig {
             q.e.position = f3(q.p.x, q.p.y, q.p.z)
             q.e.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
             q.e.scale = [Float(0.6 + min(1.6, s * 0.35)), 1, 1]
-            q.e.components.set(OpacityComponent(opacity: Float(0.5 * fade)))
+            q.e.setOpacity(Float(0.5 * fade))
             gusts[i] = q
         }
     }
@@ -604,6 +601,10 @@ final class SceneRig {
                     m.color = .init(tint: c)
                     m.blending = .transparent(opacity: .init(floatLiteral: pale ? o.1 : o.0))
                     mats[i] = m
+                } else if var m = mats[i] as? PhysicallyBasedMaterial {   // iOS 17's stand-in (FlatMaterial)
+                    m.emissiveColor = .init(color: c)
+                    m.blending = .transparent(opacity: .init(floatLiteral: pale ? o.1 : o.0))
+                    mats[i] = m
                 }
             }
             e.model?.materials = mats
@@ -679,8 +680,7 @@ final class SceneRig {
             let f = pr.fade + (target - pr.fade) * min(1, dt * 10)
             if abs(f - pr.fade) > 0.002 || (f < 1 && target == 1) {
                 props[i].fade = abs(f - target) < 0.01 ? target : f
-                pr.entity.components.set(OpacityComponent(opacity: Float(props[i].fade)))
-                pr.entity.isEnabled = props[i].fade > 0.02
+                pr.entity.setOpacity(Float(props[i].fade))   // also hides it once faded out
             }
         }
     }

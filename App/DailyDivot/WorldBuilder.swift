@@ -686,8 +686,7 @@ enum WorldBuilder {
 
     /// An inverted-hull outline: a slightly bigger copy, drawn inside-out in ink.
     static func hull(_ mesh: MeshResource, scale: Float = 1.08) -> ModelEntity {
-        var m = bright(UIColor(hex: SurfaceColor.ink))
-        m.faceCulling = .front
+        let m = FlatMaterial.make(UIColor(hex: SurfaceColor.ink), culling: .front)
         let e = ModelEntity(mesh: mesh, materials: [m])
         e.scale = SIMD3(repeating: scale)
         return e
@@ -766,9 +765,7 @@ enum WorldBuilder {
                 return p
             case .white: return bright(.white)
             case .ink:
-                var ink = bright(UIColor(hex: SurfaceColor.ink))
-                ink.faceCulling = .front   // inside-out, like hull()
-                return ink
+                return FlatMaterial.make(UIColor(hex: SurfaceColor.ink), culling: .front)   // inside-out, like hull()
             }
         }
         return ModelEntity(mesh: mesh, materials: mats)
@@ -903,11 +900,8 @@ enum WorldBuilder {
 
     /// A big inside-out sphere with the world's sky gradient.
     static func sky(_ th: Theme) -> Entity {
-        var mat = bright(UIColor(hex: th.skyBottom))
-        if let tex = gradientTexture(top: th.skyTop, bottom: th.skyBottom) {
-            mat.color = .init(tint: .white, texture: .init(tex))
-        }
-        mat.faceCulling = .front
+        let mat = FlatMaterial.make(UIColor(hex: th.skyBottom),
+                                    texture: gradientTexture(top: th.skyTop, bottom: th.skyBottom), culling: .front)
         let e = ModelEntity(mesh: .generateSphere(radius: 2600), materials: [mat])
         e.name = "sky"
         return e
