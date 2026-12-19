@@ -46,8 +46,9 @@ extension WorldBuilder {
 
     nonisolated static func prepare(_ H: Hole) -> Prep {
         let ws = waters(H)
-        return Prep(hole: H, ground: H.theme.kind == .terrain ? ground(H) : nil, waters: ws,
-                    ink: inkMesh(H, ws: ws), green: GreenGrid.lines(H), vista: vistaPrep(H))
+        // Kit ground has no black outlines (Soft lip): its rims and shadows are drawn into the ground picture.
+        return Prep(hole: H, ground: H.theme.kind == .terrain ? ground(H, ws: ws) : nil, waters: ws,
+                    ink: usesKitGround(H) ? InkMesh() : inkMesh(H, ws: ws), green: GreenGrid.lines(H), vista: vistaPrep(H))
     }
 
     // MARK: ground
@@ -71,7 +72,7 @@ extension WorldBuilder {
 
     /// The ground, as a grid aligned with the hole (same grid as the web game), smooth-shaded
     /// like soft clay. Each square is coloured by its surface; real courses get a picture instead.
-    nonisolated static func ground(_ H: Hole) -> Ground? {
+    nonisolated static func ground(_ H: Hole, ws: [Water]) -> Ground? {
         let levels = pondLevels(H)
         let th = H.theme
         let grid = Grid(H)
@@ -89,9 +90,9 @@ extension WorldBuilder {
         }
         let nrm = smoothNormals(pos, nu: nu, nv: nv)
 
-        // Real courses: one picture of the mapped ground, drawn with smooth edges, laid over the grid.
-        if !H.shapes.isEmpty {
-            guard let image = groundPicture(H, grid: grid) else { return nil }
+        // Real courses, and made-up worlds on the kit ground: one picture of the ground, drawn with smooth edges, laid over the grid.
+        if !H.shapes.isEmpty || usesKitGround(H) {
+            guard let image = H.shapes.isEmpty ? kitPicture(H, grid: grid, ws: ws) : groundPicture(H, grid: grid) else { return nil }
             var uv = [SIMD2<Float>](repeating: .zero, count: pos.count)
             for j in 0...nv {
                 for i in 0...nu { uv[j * stride + i] = SIMD2(Float(i) / Float(nu), Float(j) / Float(nv)) }
