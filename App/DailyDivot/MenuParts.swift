@@ -503,12 +503,11 @@ struct CoursesView: View {
     private func tap(_ id: String) {
         if Store.shared.canPlay(id) { setupFor = id } else { wanted = id; showOffer = true }
     }
-    @State private var mapOf: MapTarget?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("The daily course changes every day and counts for the leaderboard. Worlds are for practice and fun.")
+                Text("The daily course changes every day and counts for the leaderboard. Every other course is for practice and fun, including real courses played on their real holes: front nine, back nine or all 18.")
                     .scaledFont(15, .semibold).foregroundStyle(Ink.muted)
                     .padding(.horizontal, 4)
                 if Store.selling && !Store.shared.ownsAllWorlds {
@@ -532,20 +531,13 @@ struct CoursesView: View {
                 ForEach(Themes.all, id: \.id) { th in
                     Button { tap(th.id) } label: { card(th, id: th.id, name: th.name, blurb: th.blurb) }
                         .buttonStyle(.plain)
-                        .overlay(alignment: .topTrailing) { MapButton(label: true) { mapOf = MapTarget(id: th.id) } }
                 }
-                Text("Real courses").scaledFont(21, .black).foregroundStyle(Ink.ink)
-                    .padding(.horizontal, 4).padding(.top, 10)
-                Text("Real courses: every hole's shape, par, bunkers and water, shrunk to Dimple size. Play the front nine, the back nine or all 18.")
-                    .scaledFont(15, .semibold).foregroundStyle(Ink.muted)
-                    .padding(.horizontal, 4)
                 ForEach(RealCourses.all) { rc in
                     Button { tap(rc.id) } label: {
                         card(rc.themeValue, id: rc.id, name: rc.name,
                              blurb: "\(rc.city) · par \(rc.par) · \(rc.realYards.formatted()) real yards")
                     }
                     .buttonStyle(.plain)
-                    .overlay(alignment: .topTrailing) { MapButton(label: true) { mapOf = MapTarget(id: rc.id) } }
                 }
                 Text(RealCourses.credit)
                     .scaledFont(12, .semibold).foregroundStyle(Ink.muted)
@@ -559,10 +551,6 @@ struct CoursesView: View {
             AllWorldsView { if let w = wanted { Task { try? await Task.sleep(for: .seconds(0.45)); setupFor = w } } }
         }
         .navigationDestination(item: $setupFor) { w in RoundSetupView(game: game, world: w, onPlay: onPlay) }
-        .sheet(item: $mapOf) { t in
-            HoleMapView(course: Game.makeCourse(t.id), title: MapTarget.title(t.id))
-                .presentationDetents([.large])
-        }
     }
 
     private func card(_ th: Theme, id: String, name: String, blurb: String) -> some View {
@@ -918,6 +906,8 @@ struct RoundSetupView: View {
                     ConditionRow(title: "Holes", options: RealNine.allCases, current: nine ?? rc.nine,
                                  note: Self.note(rc.playing(nine ?? rc.nine))) { nine = $0 }
                 }
+                HolePreviewCard(world: playID, title: name)
+
                 HStack(alignment: .firstTextBaseline) {
                     Text("Conditions").scaledFont(21, .black)
                     Spacer()
@@ -1042,26 +1032,3 @@ struct MapTarget: Identifiable {
     }
 }
 
-/// A little round map button that sits on a course's picture and opens its hole maps.
-struct MapButton: View {
-    var label = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "map.fill").font(.system(size: 14, weight: .black))
-                if label { Text("Holes").scaledFont(14, .heavy) }
-            }
-            .foregroundStyle(Ink.ink)
-            .padding(.horizontal, label ? 12 : 0)
-            .frame(minWidth: 36, minHeight: 36)
-            .background(Capsule().fill(.white))
-            .overlay(Capsule().stroke(Ink.ink, lineWidth: 2.5))
-            .padding(8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("See the holes")
-    }
-}

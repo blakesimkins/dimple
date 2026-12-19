@@ -54,9 +54,6 @@ struct MenuView: View {
                     SectionHead(title: "Courses") { CoursesView(game: game, onPlay: { dismiss() }) }
                     coursesStrip
 
-                    SectionHead(title: "Real courses") { CoursesView(game: game, onPlay: { dismiss() }) }
-                    realCoursesStrip
-
                     SectionHead(title: "Past rounds") { RoundsView(game: game) }
                     PastRoundsList(rounds: Array(game.roundLog.rounds.prefix(3)))
                         .padding(.horizontal, 16)
@@ -287,28 +284,20 @@ struct MenuView: View {
                                    locked: !Store.shared.canPlay(th.id))
                     }
                     .buttonStyle(.plain)
-                    .overlay(alignment: .topTrailing) { MapButton { mapOf = MapTarget(id: th.id) } }
                 }
-            }
-            .padding(.horizontal, 16).padding(.bottom, 6).padding(.top, 2)
-        }
-    }
-
-    private var realCoursesStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
+                // The real courses sit right alongside the made-up worlds: one list of courses.
                 ForEach(RealCourses.all) { rc in
                     Button { tap(rc.id) } label: {
                         CourseTile(theme: rc.themeValue, best: game.roundLog.best(world: rc.id), playing: RealCourses.baseID(game.worldID) == rc.id, name: rc.name,
                                    locked: !Store.shared.canPlay(rc.id))
                     }
                     .buttonStyle(.plain)
-                    .overlay(alignment: .topTrailing) { MapButton { mapOf = MapTarget(id: rc.id) } }
                 }
             }
             .padding(.horizontal, 16).padding(.bottom, 6).padding(.top, 2)
         }
     }
+
 
     // MARK: dates
 

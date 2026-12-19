@@ -40,7 +40,7 @@ struct HoleMapArt: View {
 
     var body: some View {
         Canvas { ctx, size in draw(&ctx, size) }
-            .accessibilityLabel("Map of hole \(map.id + 1), par \(map.hole.par), \(map.yardsText)")
+            .accessibilityLabel("Map of hole \(map.number), par \(map.hole.par), \(map.yardsText)")
     }
 
     private static let ink = Color(hex: SurfaceColor.ink)
@@ -313,7 +313,7 @@ struct HoleMapView: View {
                                            insets: EdgeInsets(top: 6, leading: 3, bottom: 4, trailing: 3))
                                     .frame(width: 50, height: 70)
                                     .clipShape(RoundedRectangle(cornerRadius: 9))
-                                Text("\(m.id + 1)").scaledFont(14, .black)
+                                Text("\(m.number)").scaledFont(14, .black)
                                     .padding(.bottom, 3)
                             }
                             .padding(3)
@@ -333,6 +333,85 @@ struct HoleMapView: View {
             .onChange(of: index) { _, i in
                 guard let i else { return }
                 withAnimation(.snappy) { proxy.scrollTo(i, anchor: .center) }
+            }
+        }
+    }
+}
+
+/// Round setup's look at the course: every hole as a little map. Tap one to open the big maps there and swipe through.
+struct HolePreviewCard: View {
+    /// What Tee off will play (on a real course, with the picked nine).
+    let world: String
+    let title: String
+    @State private var course: Course?
+    @State private var maps: [HoleMapData] = []
+    @State private var open: OpenHole?
+
+    private struct OpenHole: Identifiable { let id: Int }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("The holes").scaledFont(21, .black)
+                Spacer()
+                if !maps.isEmpty {
+                    Button("See them big") { open = OpenHole(id: 0); Haptics.tick() }
+                        .scaledFont(15, .heavy).foregroundStyle(Ink.muted)
+                }
+            }
+            .padding(.horizontal, 4)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    if maps.isEmpty {
+                        ForEach(0..<9, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 13).fill(Color.white.opacity(0.6)).frame(width: 62, height: 112)
+                        }
+                    }
+                    ForEach(maps) { m in
+                        Button { open = OpenHole(id: m.id); Haptics.tick() } label: {
+                            VStack(spacing: 1) {
+                                HoleMapArt(map: m, small: true, insets: EdgeInsets(top: 6, leading: 3, bottom: 4, trailing: 3))
+                                    .frame(width: 56, height: 78)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                                Text("\(m.number)").scaledFont(15, .black)
+                                Text("Par \(m.hole.par)").scaledFont(11, .bold).foregroundStyle(Ink.muted)
+                                    .padding(.bottom, 3)
+                            }
+                            .padding(3)
+                            .background(RoundedRectangle(cornerRadius: 13).fill(.white))
+                            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Ink.ink.opacity(0.35), lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Ink.ink)
+                        .accessibilityLabel("Hole \(m.number), par \(m.hole.par). Opens the hole maps.")
+                    }
+                }
+                .padding(.horizontal, 2).padding(.vertical, 2)
+            }
+            .scrollIndicators(.hidden)
+            Text("Tap a hole to see it big, then swipe through the rest.")
+                .scaledFont(13, .semibold).foregroundStyle(Ink.muted)
+                .padding(.horizontal, 4)
+            if course?.real != nil {
+                Text(RealCourses.credit).scaledFont(11, .semibold).foregroundStyle(Ink.muted)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .foregroundStyle(Ink.ink)
+        .task(id: world) {
+            // A new pick of nine on a real course: draw its holes instead.
+            let c = Game.makeCourse(world)
+            course = c
+            maps = []
+            let loaded = await HoleMapData.load(c)
+            // The pick changed while these were drawing: a newer load fills the row instead.
+            guard !Task.isCancelled else { return }
+            maps = loaded
+        }
+        .sheet(item: $open) { o in
+            if let course {
+                HoleMapView(course: course, title: title, startHole: o.id)
+                    .presentationDetents([.large])
             }
         }
     }
