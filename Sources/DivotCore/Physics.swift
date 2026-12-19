@@ -22,6 +22,8 @@ public struct Ball: Sendable {
     /// Only counted; it changes nothing about the bounce.
     public var bonks = 0
     public var lie: Surface = .fair
+    /// Struck with the putter: on courses with `Hole.pinOutForPutts` the flagstick is out for it.
+    public var putt = false
     /// Ground normal under the ball at its last contact.
     public var normal = Vec3(0, 1, 0)
     var restTime = 0.0
@@ -154,7 +156,9 @@ public enum Physics {
         }
 
         // The flagstick: a thin pole a flying ball can clank off. It loses most of its speed and drops near the hole.
-        if b.airborne {
+        // Pulled for putts (from `HoleGenerator.pinOutFromDay`): a putt's tiny hops used to catch it, so a firm
+        // putt straight at the hole stopped dead and dropped, and the putting yards fell back to the pin.
+        if b.airborne && !(H.pinOutForPutts && b.putt) {
             let dx = b.position.x - H.cup.x, dz = b.position.z - H.cup.z, d = hyp(dx, dz), pr = 0.15
             if d < pr + R && d > 1e-6 && b.position.y > H.cup.y + R && b.position.y < H.cup.y + 9 {
                 let nx = dx / d, nz = dz / d, vn = b.velocity.x * nx + b.velocity.z * nz
