@@ -61,6 +61,16 @@ enum Quips {
         return last
     }
 
+    /// Seconds a line stays up before it fades: "WHACK!" gets 1.6 s, a long one-liner up to 3.2 s.
+    static func readTime(_ line: String) -> Double {
+        min(3.2, max(1.6, 1.0 + 0.065 * Double(words(line).count)))
+    }
+
+    /// The least time a line stays up before a newer one may replace it.
+    static func minReadTime(_ hold: Double) -> Double {
+        min(hold, max(1.0, hold * 0.6))
+    }
+
     /// The words of a line without its emoji, for sizing the pop-up.
     static func words(_ line: String) -> String {
         String(line.filter { !$0.isEmojiArt }).trimmingCharacters(in: .whitespaces)

@@ -133,8 +133,11 @@ final class Game {
     private(set) var newBadges: [Badge] = []
     /// A comic-book word that pops up on a big hit ("WHACK!"), replaced by each new one.
     private(set) var comic: Comic?
-    @ObservationIgnored private var comicT = 0.0
+    /// Seconds the current word has been up (real time, so slow-mo doesn't stretch it).
+    @ObservationIgnored private var comicShown = 0.0
     @ObservationIgnored private var comicN = 0
+    /// A word that came in while the current one was still being read; it shows next.
+    @ObservationIgnored private var nextComic: Comic?
     /// A splash or a spray of sand to show: where, what, and when (game clock).
     struct Puff { var x: Double, z: Double, kind: Kind, t0: Double, id = UUID(); enum Kind { case water, sand, lava } }
     @ObservationIgnored private(set) var puff: Puff?
@@ -147,9 +150,16 @@ final class Game {
     }
 
     private func pop(_ word: String, _ color: String) {
-        comic = Comic(word: word, color: color, tilt: comicN % 2 == 0 ? -9 : 7)
+        let next = Comic(word: word, color: color, tilt: comicN % 2 == 0 ? -9 : 7, hold: Quips.readTime(word))
         comicN += 1
-        comicT = 0.95
+        // Don't wipe a word before it can be read: wait, and only the newest waiting word shows.
+        if let c = comic, comicShown < Quips.minReadTime(c.hold) { nextComic = next } else { showComic(next) }
+    }
+
+    private func showComic(_ c: Comic) {
+        comic = c
+        comicShown = 0
+        nextComic = nil
     }
 
     /// Flagstick shake after the ball clanks off it (1 just hit, fades to 0).
@@ -1057,14 +1067,22 @@ final class Game {
     /// Advance the game by one rendered frame.
     func tick(_ rawDt: Double) {
         // Nothing moves behind the launch picture or the menu, so the hole intro and friends' shots aren't missed.
-        if onHold { return }
+        if onHold {
+            // The word's fade runs on its own clock, so drop it rather than leave it frozen and unseen.
+            if comic != nil { comic = nil; nextComic = nil }
+            return
+        }
         // Practice hole: the flight slows right down while the coach explains spin.
         let dt = min(0.05, rawDt) * (coachTip == .spin ? 0.35 : 1)
         time += dt
         if toast != nil {
             toastT -= dt
-            if comic != nil { comicT -= dt; if comicT <= 0 { comic = nil } }
             if toastT <= 0 { toast = nil }
+        }
+        if let c = comic {
+            comicShown += min(0.05, rawDt)
+            if let n = nextComic, comicShown >= Quips.minReadTime(c.hold) { showComic(n) }
+            else if comicShown >= c.hold + Comic.fadeTime { comic = nil }
         }
         if introT > 0 { introT -= dt }
         if inIntro && introT <= 0 { inIntro = false }
@@ -1388,7 +1406,11 @@ struct Comic: Equatable {
     var word: String
     var color: String
     var tilt: Double
+    /// Seconds it stays fully on screen before fading (longer lines stay longer).
+    var hold: Double
     var id = UUID()
+    /// How long the fade-out takes.
+    static let fadeTime = 0.3
 }
 
 struct Celebration: Equatable {
