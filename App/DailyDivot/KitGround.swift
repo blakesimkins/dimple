@@ -100,19 +100,19 @@ extension WorldBuilder {
         }
         ctx.setLineCap(.round)
 
-        // Tee box: flat, no pattern, square to the hole.
+        // Tee box: flat, no pattern, a soft rounded shape square to the hole, with the same rim as the fairway.
         do {
             let tw = 3.2, tl = 2.6
-            let c = { (a: Double, b: Double) in CGPoint(x: H.tee.x + Rt.x * a + D.x * b, y: H.tee.z + Rt.z * a + D.z * b) }
+            let frame = CGAffineTransform(a: Rt.x, b: Rt.z, c: D.x, d: D.z, tx: H.tee.x, ty: H.tee.z)
             func box(_ g: Double) -> CGPath {
-                let p = CGMutablePath()
-                p.addLines(between: [c(-tw - g, -tl - g), c(tw + g, -tl - g), c(tw + g, tl + g), c(-tw - g, tl + g)]); p.closeSubpath()
-                return p
+                let r = CGRect(x: -tw - g, y: -tl - g, width: 2 * (tw + g), height: 2 * (tl + g))
+                var t = frame
+                return CGPath(roundedRect: r, cornerWidth: 1.8 + g, cornerHeight: 1.8 + g, transform: &t)
             }
             ctx.saveGState(); ctx.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadow)
             ctx.addPath(box(0)); ctx.setFillColor(rim(Kit.Course.fairway)); ctx.fillPath()
             ctx.restoreGState()
-            ctx.addPath(box(-0.6)); ctx.setFillColor(col(Kit.Course.fairway)); ctx.fillPath()
+            ctx.addPath(box(-0.5)); ctx.setFillColor(col(Kit.Course.fairway)); ctx.fillPath()
         }
 
         // Green with its fringe: flat, no pattern.
