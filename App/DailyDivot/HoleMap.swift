@@ -392,6 +392,10 @@ struct HolePreviewCard: View {
             Text("Tap a hole to see it big, then swipe through the rest.")
                 .scaledFont(13, .semibold).foregroundStyle(Ink.muted)
                 .padding(.horizontal, 4)
+            if course?.real != nil {
+                Text(RealCourses.credit).scaledFont(11, .semibold).foregroundStyle(Ink.muted)
+                    .padding(.horizontal, 4)
+            }
         }
         .foregroundStyle(Ink.ink)
         .task(id: world) {
@@ -399,7 +403,10 @@ struct HolePreviewCard: View {
             let c = Game.makeCourse(world)
             course = c
             maps = []
-            maps = await HoleMapData.load(c)
+            let loaded = await HoleMapData.load(c)
+            // The pick changed while these were drawing: a newer load fills the row instead.
+            guard !Task.isCancelled else { return }
+            maps = loaded
         }
         .sheet(item: $open) { o in
             if let course {
