@@ -3,8 +3,9 @@
 name: DailyDivot
 options:
   bundleIdPrefix: com.blakesimkins
+  # iOS 17 so older iPads stuck on iPadOS 17 (e.g. iPad 6th gen, iPad Pro 2017) can run it.
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 packages:
   DivotCore:
@@ -66,9 +67,11 @@ targets:
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # iPad: portrait only, full screen (UIRequiresFullScreen), like the iPhone.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Dimple
         INFOPLIST_KEY_UIStatusBarHidden: YES
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"   # iPhone and iPad
         CODE_SIGN_STYLE: Automatic
         # Ball textures are built pixel by pixel; unoptimised builds make the ball maker lag.
         SWIFT_OPTIMIZATION_LEVEL: "-O"

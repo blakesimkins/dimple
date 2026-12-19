@@ -229,7 +229,7 @@ extension WorldBuilder {
     static func vistaEntities(_ p: VistaPrep) -> [Entity] {
         var out: [Entity] = []
         for vm in [p.near, p.far].compactMap({ $0 }) {
-            guard let tex = try? TextureResource(image: vm.image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { continue }
+            guard let tex = try? TextureResource.make(vm.image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { continue }
             var desc = MeshDescriptor(name: "vista")
             desc.positions = MeshBuffers.Positions(vm.positions)
             desc.normals = MeshBuffers.Normals(vm.normals)

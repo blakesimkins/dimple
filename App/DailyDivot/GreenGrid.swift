@@ -35,12 +35,8 @@ final class GreenGrid {
         root.isEnabled = false
     }
 
-    private static func mat(_ c: UIColor, _ opacity: Double) -> UnlitMaterial {
-        var m = UnlitMaterial(applyPostProcessToneMap: false)
-        m.color = .init(tint: c)
-        m.blending = .transparent(opacity: .init(floatLiteral: Float(opacity)))
-        m.faceCulling = .none
-        return m
+    private static func mat(_ c: UIColor, _ opacity: Double) -> RealityKit.Material {
+        FlatMaterial.make(c, culling: .none, opacity: Float(opacity))
     }
 
     nonisolated private static func slope(_ H: Hole, _ x: Double, _ z: Double) -> (gx: Double, gz: Double, s: Double) {
@@ -143,7 +139,7 @@ final class GreenGrid {
         }
     }
 
-    private static func model(_ p: [SIMD3<Float>], _ i: [UInt32], _ m: UnlitMaterial) -> ModelComponent? {
+    private static func model(_ p: [SIMD3<Float>], _ i: [UInt32], _ m: RealityKit.Material) -> ModelComponent? {
         guard !p.isEmpty else { return nil }
         var d = MeshDescriptor(name: "grid")
         d.positions = MeshBuffers.Positions(p)
@@ -158,8 +154,8 @@ final class GreenGrid {
         root.isEnabled = shown > 0.01
         guard root.isEnabled, let H = hole else { return }
         let k = Float(shown)
-        flat.components[OpacityComponent.self] = OpacityComponent(opacity: k)
-        steep.components[OpacityComponent.self] = OpacityComponent(opacity: k)
+        flat.setOpacity(k)
+        steep.setOpacity(k)
         guard !spots.isEmpty else { flow.forEach { $0.e.isEnabled = false }; return }
         for i in flow.indices {
             var f = flow[i]

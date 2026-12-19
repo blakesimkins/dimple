@@ -41,7 +41,7 @@ final class BallPainter {
         root.addChild(camera)
 
         // A plain backdrop, so the ball sits on the card colour rather than an empty scene.
-        var back = UnlitMaterial(applyPostProcessToneMap: false)
+        var back = UnlitMaterial.flat()
         back.color = .init(tint: UIColor(hex: "#f3ede2"))
         let backdrop = ModelEntity(mesh: .generatePlane(width: 30, height: 30), materials: [back])
         backdrop.position = [0, 0, -6]
@@ -79,7 +79,7 @@ final class BallPainter {
             guard let img = BallTexture.cgImage(pixels, alpha: false) else { return }
             if let texture {
                 try? texture.replace(withImage: img, options: .init(semantic: .color))
-            } else if let t = try? TextureResource(image: img, options: .init(semantic: .color)) {
+            } else if let t = try? TextureResource.make(img, options: .init(semantic: .color)) {
                 texture = t
                 ball.model?.materials = [BallTexture.material(texture: t)]
             }
@@ -243,17 +243,10 @@ struct BallStudioView: View {
     let drawing: Bool
     let brushColor: String
     let brushSize: Float
-    @State private var updates: EventSubscription?
 
     var body: some View {
         GeometryReader { geo in
-            RealityView { content in
-                content.camera = .virtual
-                content.add(painter.root)
-                updates = content.subscribe(to: SceneEvents.Update.self) { event in
-                    MainActor.assumeIsolated { painter.tick(event.deltaTime) }
-                }
-            }
+            SceneView(root: painter.root) { dt in painter.tick(dt) }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .local)

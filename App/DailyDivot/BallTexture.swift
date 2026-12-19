@@ -188,7 +188,7 @@ enum BallTexture {
         var tex: TextureResource?
         if let c = cache, c.0 == design { tex = c.1 } else {
             let img = compose(base: base(design), paint: BallPaint.decode(design.paint))
-            tex = img.flatMap { try? TextureResource(image: $0, options: .init(semantic: .color)) }
+            tex = img.flatMap { try? TextureResource.make($0, options: .init(semantic: .color)) }
             if let tex { cache = (design, tex) }
         }
         return material(texture: tex, fallback: design.body)
