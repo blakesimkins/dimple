@@ -17,17 +17,18 @@ extension WorldBuilder {
     nonisolated static func kitPicture(_ H: Hole, grid: Grid, ws: [Water]) -> CGImage? {
         let th = H.theme
         let D = grid.D, Rt = grid.Rt, U = grid.U, v0 = grid.v0, v1 = grid.v1
-        let ppy = min(3.5, 4096 / (v1 - v0), 3072 / (2 * U))
+        // Sharper than real courses' ground (3.5 px a yard) so rims stay crisp near the green; within phone texture limits.
+        let ppy = min(6, 8192 / (v1 - v0), 4096 / (2 * U))
         let W = Int((2 * U * ppy).rounded()), Hp = Int(((v1 - v0) * ppy).rounded())
         let space = CGColorSpaceCreateDeviceRGB()
         guard W > 0, Hp > 0,
               let ctx = CGContext(data: nil, width: W, height: Hp, bitsPerComponent: 8, bytesPerRow: W * 4, space: space,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         func col(_ hex: String) -> CGColor { UIColor(hex: hex).cgColor }
-        func rim(_ hex: String) -> CGColor { UIColor(hex: hex).mixed(with: UIColor(hex: Kit.ink), 0.16).cgColor }
-        let shadow = UIColor(hex: Kit.ink).withAlphaComponent(0.28).cgColor
+        func rim(_ hex: String, _ f: CGFloat = 0.3) -> CGColor { UIColor(hex: hex).mixed(with: UIColor(hex: Kit.ink), f).cgColor }
+        let shadow = UIColor(hex: Kit.ink).withAlphaComponent(0.4).cgColor
         // The soft shadow falls toward the tee, where the camera is, so each shape reads as a raised clay edge.
-        let shadowOffset = CGSize(width: 0, height: -0.5 * ppy), shadowBlur = 1.4 * ppy
+        let shadowOffset = CGSize(width: 0, height: -0.7 * ppy), shadowBlur = 1.2 * ppy
 
         ctx.setFillColor(col(SurfaceColor.of(th.oob, in: th)))
         ctx.fill(CGRect(x: 0, y: 0, width: W, height: Hp))
@@ -89,9 +90,29 @@ extension WorldBuilder {
         ctx.saveGState(); ctx.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadow)
         band(fw, rim(Kit.Course.fairway))
         ctx.restoreGState()
-        let inner = fw - 0.45
-        for k in 0..<3 {
+        // The rim is wide enough to read from the tee, where fairway and rough are close in colour.
+        let inner = fw - 0.9
+        band(inner, col(Kit.Course.fairway))
+        // Inner stripes end square, so the tee end shows no rings.
+        ctx.setLineCap(.butt)
+        for k in 1..<3 {
             band(inner * (1 - Double(k) / 3), col(k % 2 == 0 ? Kit.Course.fairway : Kit.Course.fairwayStripe))
+        }
+        ctx.setLineCap(.round)
+
+        // Tee box: flat, no pattern, square to the hole.
+        do {
+            let tw = 3.2, tl = 2.6
+            let c = { (a: Double, b: Double) in CGPoint(x: H.tee.x + Rt.x * a + D.x * b, y: H.tee.z + Rt.z * a + D.z * b) }
+            func box(_ g: Double) -> CGPath {
+                let p = CGMutablePath()
+                p.addLines(between: [c(-tw - g, -tl - g), c(tw + g, -tl - g), c(tw + g, tl + g), c(-tw - g, tl + g)]); p.closeSubpath()
+                return p
+            }
+            ctx.saveGState(); ctx.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadow)
+            ctx.addPath(box(0)); ctx.setFillColor(rim(Kit.Course.fairway)); ctx.fillPath()
+            ctx.restoreGState()
+            ctx.addPath(box(-0.6)); ctx.setFillColor(col(Kit.Course.fairway)); ctx.fillPath()
         }
 
         // Green with its fringe: flat, no pattern.
@@ -100,18 +121,20 @@ extension WorldBuilder {
         disc(H.cup.x, H.cup.z, gr + 3, rim(Kit.Course.fringe))
         ctx.restoreGState()
         disc(H.cup.x, H.cup.z, gr + 2.6, col(Kit.Course.fringe))
-        disc(H.cup.x, H.cup.z, gr, rim(Kit.Course.green))
-        disc(H.cup.x, H.cup.z, gr - 0.4, col(Kit.Course.green))
+        disc(H.cup.x, H.cup.z, gr, rim(Kit.Course.green, 0.22))
+        disc(H.cup.x, H.cup.z, gr - 0.5, col(Kit.Course.green))
 
         // Bunkers: a sunken lip (darker rim and shadow on the inside), stippled sand.
         let sand = SurfaceColor.of(th.bunker ?? th.rough, in: th)
         for b in H.bunkers {
             let r = b.r - 0.3
-            disc(b.x, b.z, r, rim(sand))
+            // Grass lip round the sand, then the sand sunk below it: a shadow under the far lip, a dark rim all round.
+            disc(b.x, b.z, r + 0.5, rim(Kit.Course.firstCut, 0.25))
+            disc(b.x, b.z, r, rim(sand, 0.4))
             ctx.saveGState()
             ctx.addEllipse(in: CGRect(x: b.x - r, y: b.z - r, width: 2 * r, height: 2 * r)); ctx.clip()
-            ctx.setShadow(offset: CGSize(width: 0, height: 0.4 * ppy), blur: shadowBlur, color: shadow)
-            disc(b.x, b.z - 0.15, r - 0.5, col(sand))
+            ctx.setShadow(offset: CGSize(width: 0, height: -0.8 * ppy), blur: shadowBlur, color: shadow)
+            disc(b.x, b.z, r - 0.7, col(sand))
             ctx.restoreGState()
             ctx.saveGState()
             ctx.addEllipse(in: CGRect(x: b.x - r, y: b.z - r, width: 2 * r, height: 2 * r)); ctx.clip()
@@ -132,7 +155,7 @@ extension WorldBuilder {
                 ctx.addLines(between: pts.map { CGPoint(x: $0.x, y: $0.z) }); ctx.closePath()
             }
             ctx.saveGState(); ctx.setShadow(offset: shadowOffset, blur: shadowBlur, color: shadow)
-            poly(w.edge(0.9)); ctx.setFillColor(rim(Kit.Course.rough)); ctx.fillPath()
+            poly(w.edge(1.3)); ctx.setFillColor(rim(Kit.Course.rough, 0.4)); ctx.fillPath()
             ctx.restoreGState()
             poly(w.edge(0.2)); ctx.setFillColor(col(Kit.Course.waterDeep)); ctx.fillPath()
         }
