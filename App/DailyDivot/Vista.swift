@@ -43,15 +43,17 @@ final class Vista: @unchecked Sendable {   // @unchecked: loaded once, never cha
         self.near = near; self.far = far; self.buildings = buildings
     }
 
-    nonisolated(unsafe) private static var cache: [String: Vista?] = [:]
+    /// Only the current course is kept: each course's photos take about 25 MB once decoded.
+    nonisolated(unsafe) private static var cached: (key: String, vista: Vista?)?
     private static let lock = NSLock()
 
-    /// The course's surroundings (loaded once), or nil if the app has none for it.
+    /// The course's surroundings (loaded once per visit to the course), or nil if the app has none for it.
     static func forCourse(_ key: String) -> Vista? {
         lock.lock(); defer { lock.unlock() }
-        if let v = cache[key] { return v }
+        if let c = cached, c.key == key { return c.vista }
+        cached = nil   // let the last course's photos go before loading this one's
         let v = load(key)
-        cache[key] = v
+        cached = (key, v)
         return v
     }
 
