@@ -31,6 +31,7 @@ public enum Shots {
         ball.restTime = 0
         ball.flightTime = 0
         ball.airborne = club != .putter
+        ball.putt = club == .putter
         ball.spin = H.spinRules ? club.softSpin : club.spin
         ball.swipe = 0
         ball.landed = false

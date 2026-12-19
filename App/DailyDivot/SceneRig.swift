@@ -843,10 +843,15 @@ final class SceneRig {
         return y
     }
 
+    /// The top of what is drawn at (x, z): the ground, or the top of a block. On block worlds the green is a
+    /// disc laid on top of its block (`WorldBuilder.platformGreenLift` thick), so it counts there: anything drawn
+    /// just above the block itself (the putting line, the ball's shadow) would be hidden inside the disc.
     private func groundY(_ g: Game, _ x: Double, _ z: Double) -> Double {
         let H = g.hole
         if H.theme.kind == .terrain { return H.height(x, z) }
-        return H.top(x, z) ?? (g.ball.position.y - Ball.radius)
+        guard let t = H.top(x, z) else { return g.ball.position.y - Ball.radius }
+        let onGreen = hypot(x - H.cup.x, z - H.cup.z) < H.greenRadius && abs(t - H.cup.y) < 0.05
+        return onGreen ? t + WorldBuilder.platformGreenLift : t
     }
 
     /// Where a full swing would land with no wind or bounces (the yellow arc).

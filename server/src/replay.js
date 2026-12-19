@@ -19,7 +19,7 @@ export function dailyCourse(date) {
 }
 
 function resetBall(x, y, z) {
-  Object.assign(ball, { x, y, z, vx: 0, vy: 0, vz: 0, spin: 0, sw: 0, land: false, air: false, pinHits: 0, lie: 'fair', nx: 0, ny: 1, nz: 0, restT: 0, flyT: 0, moving: false });
+  Object.assign(ball, { x, y, z, vx: 0, vy: 0, vz: 0, spin: 0, sw: 0, land: false, air: false, putt: false, pinHits: 0, lie: 'fair', nx: 0, ny: 1, nz: 0, restT: 0, flyT: 0, moving: false });
 }
 
 function settle(H) {
@@ -89,7 +89,7 @@ export function replayHole(H, shots) {
     if (finished) return { error: 'shots after the hole was finished' };
     const last = { x: ball.x, y: ball.y, z: ball.z };
     const v = launch(H, club, cl(power, 0, 1), yaw);
-    Object.assign(ball, { vx: v[0], vy: v[1], vz: v[2], restT: 0, flyT: 0, air: club !== 3, spin: clubSpin(H, club), sw: 0, land: false });
+    Object.assign(ball, { vx: v[0], vy: v[1], vz: v[2], restT: 0, flyT: 0, air: club !== 3, putt: club === 3, spin: clubSpin(H, club), sw: 0, land: false });
     ball.y += 0.02;
     strokes++;
     let res = null;

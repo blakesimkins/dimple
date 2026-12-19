@@ -22,7 +22,7 @@ final class GoldenTests: XCTestCase {
         struct PY: Decodable { let y: Double }
         struct PXZ: Decodable { let x: Double; let z: Double }
         struct Sample: Decodable { let x: Double; let z: Double; let h: Double; let s: String?; let top: Double? }
-        struct GShot: Decodable { let club: Int; let p: Double; let yaw: Double; let sd: Int?; let ss: Int?; let result: String; let steps: Int; let x: Double; let y: Double; let z: Double; let lie: String }
+        struct GShot: Decodable { let club: Int; let p: Double; let yaw: Double; let sd: Int?; let ss: Int?; let fx: Double?; let fz: Double?; let result: String; let steps: Int; let x: Double; let y: Double; let z: Double; let lie: String }
         enum Value: Decodable {
             case n(Double), s(String)
             init(from d: Decoder) throws {
@@ -94,7 +94,7 @@ final class GoldenTests: XCTestCase {
         }
     }
 
-    /// Full shots from each tee. Physics is chaotic, so this is the strictest check of the port.
+    /// Full shots from each tee, and putts at the hole from just short of it. Physics is chaotic, so this is the strictest check of the port.
     func testShots() {
         var exact = 0, total = 0
         for gc in Self.golden.courses {
@@ -103,6 +103,8 @@ final class GoldenTests: XCTestCase {
                 let h = course.hole(i)
                 for gs in gh.shots {
                     var b = Ball(at: Vec3(h.tee.x, h.tee.y + Ball.radius, h.tee.z))
+                    // Putts near the hole start from a spot by the green, dropped onto it.
+                    if let fx = gs.fx, let fz = gs.fz { b = Ball(at: Vec3(fx, h.cup.y + Ball.radius + 3, fz)) }
                     Shots.settle(h, &b)
                     Shots.strike(h, &b, club: Club(rawValue: gs.club)!, power: gs.p, yaw: gs.yaw)
                     var res: ShotOutcome?, n = 0
