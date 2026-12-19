@@ -12,6 +12,7 @@ final class GreenGrid {
     private let steep = ModelEntity()
     private var flow: [(e: ModelEntity, x: Double, z: Double, age: Double, life: Double)] = []
     private var hole: Hole?
+    private var grid: WorldBuilder.Grid?
     private var spots: [(x: Double, z: Double)] = []   // sloped places dots can start from
     private var shown = 0.0
 
@@ -62,6 +63,14 @@ final class GreenGrid {
         var spots: [(x: Double, z: Double)] = []
     }
 
+    /// The ground's height as drawn: the terrain mesh, or the cup's finer apron patch near the hole.
+    nonisolated static func drawnY(_ H: Hole, _ G: WorldBuilder.Grid, _ x: Double, _ z: Double) -> Double {
+        let r = hypot(x - H.cup.x, z - H.cup.z), apron = H.height(x, z) + 0.015
+        if r < WorldBuilder.cupGap { return apron }
+        let mesh = G.height(x, z)
+        return r < WorldBuilder.cupGap + 1.6 ? max(mesh, apron) : mesh
+    }
+
     nonisolated static func lines(_ H: Hole) -> Lines {
         var out = Lines()
         guard H.theme.kind == .terrain else { return out }
@@ -70,6 +79,7 @@ final class GreenGrid {
         let R = Self.reach, st = Self.step, half = 0.055
         let cx = H.cup.x, cz = H.cup.z
         let n = Int(R / st)
+        let G = WorldBuilder.Grid(H)
         // Lines both ways, cut into short pieces so each can follow the ground and be judged on its own slope.
         for axis in 0..<2 {
             for li in -n...n {
@@ -85,7 +95,8 @@ final class GreenGrid {
                     let r = hypot(mx - cx, mz - cz)
                     if r > R || r < 1.6 || !Self.rollable(H, mx, mz) { continue }
                     let s = Self.slope(H, mx, mz).s
-                    let y0 = H.height(x0, z0) + 0.07, y1 = H.height(x1, z1) + 0.07
+                    // On the ground as drawn (flat triangles, a little above `Hole.height` on a rise), not through it.
+                    let y0 = Self.drawnY(H, G, x0, z0) + 0.07, y1 = Self.drawnY(H, G, x1, z1) + 0.07
                     // Flat ribbon: offset sideways in the ground plane.
                     let ox = axis == 0 ? half : 0, oz = axis == 0 ? 0 : half
                     let quad: [SIMD3<Float>] = [
@@ -117,6 +128,7 @@ final class GreenGrid {
 
     func build(_ H: Hole, lines: Lines? = nil) {
         hole = H
+        grid = H.theme.kind == .terrain ? WorldBuilder.Grid(H) : nil
         flow.indices.forEach { flow[$0].e.isEnabled = false }
         let L = lines ?? Self.lines(H)
         spots = L.spots
@@ -173,7 +185,8 @@ final class GreenGrid {
             }
             let fade = min(1, f.age / 0.3, (f.life - f.age) / 0.4)
             f.e.isEnabled = g.s > Self.steepAt * 0.4
-            f.e.position = [Float(f.x), Float(H.height(f.x, f.z) + 0.1), Float(f.z)]
+            let fy = grid.map { Self.drawnY(H, $0, f.x, f.z) } ?? H.height(f.x, f.z)
+            f.e.position = [Float(f.x), Float(fy + 0.1), Float(f.z)]
             let sc = Float(max(0, fade)) * k
             f.e.scale = [sc, 0.4 * sc, sc]
             flow[i] = f

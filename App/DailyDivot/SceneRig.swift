@@ -461,8 +461,12 @@ final class SceneRig {
                         let x = p0.x + (p1.x - p0.x) * t, z = p0.z + (p1.z - p0.z) * t
                         let d = dots[used]
                         d.isEnabled = true
-                        d.position = f3(x, groundY(g, x, z) + 0.06, z)
-                        d.orientation = simd_quatf(angle: Float(atan2(p1.x - p0.x, p1.z - p0.z)), axis: [0, 1, 0])
+                        // Laid on the green as drawn, tilted with it, so a dash never sinks into a rise.
+                        let hx = seg > 0 ? (p1.x - p0.x) / seg : 0, hz = seg > 0 ? (p1.z - p0.z) / seg : 1
+                        let ya = drawnY(g, x - hx * dashHalf, z - hz * dashHalf), yb = drawnY(g, x + hx * dashHalf, z + hz * dashHalf)
+                        d.position = f3(x, (ya + yb) / 2 + 0.07, z)
+                        d.orientation = simd_quatf(angle: Float(atan2(hx, hz)), axis: [0, 1, 0])
+                            * simd_quatf(angle: -Float(atan2(yb - ya, dashHalf * 2)), axis: [1, 0, 0])
                         // Thins out over the last third of what's shown.
                         let fade = min(1, max(0.15, (shown - next) / max(1, shown * 0.35)))
                         d.scale = [Float(fade), 1, Float(0.5 + 0.5 * fade)]
@@ -846,6 +850,21 @@ final class SceneRig {
     /// The top of what is drawn at (x, z): the ground, or the top of a block. On block worlds the green is a
     /// disc laid on top of its block (`WorldBuilder.platformGreenLift` thick), so it counts there: anything drawn
     /// just above the block itself (the putting line, the ball's shadow) would be hidden inside the disc.
+    /// Half the length of a putting dash (the dash mesh is 0.55 long).
+    private let dashHalf = 0.275
+    private var drawnGrid: (hole: ObjectIdentifier, grid: WorldBuilder.Grid)?
+
+    /// The ground's height as drawn: on terrain worlds the ground is flat triangles between grid points
+    /// (up to ~0.13 above `Hole.height` on a rolling green), and round the cup the finer apron patch.
+    /// The putting line follows this, so it rides over the drawn hills instead of going through them.
+    private func drawnY(_ g: Game, _ x: Double, _ z: Double) -> Double {
+        let H = g.hole
+        guard H.theme.kind == .terrain else { return groundY(g, x, z) }
+        let id = ObjectIdentifier(H)
+        if drawnGrid?.hole != id { drawnGrid = (id, WorldBuilder.Grid(H)) }
+        return GreenGrid.drawnY(H, drawnGrid!.grid, x, z)
+    }
+
     private func groundY(_ g: Game, _ x: Double, _ z: Double) -> Double {
         let H = g.hole
         if H.theme.kind == .terrain { return H.height(x, z) }
