@@ -638,7 +638,7 @@ struct ClubPick: View {
 }
 
 
-/// A comic-book sound word on a starburst ("WHACK!"): pops in, wobbles, then fades.
+/// A comic-book sound word on a starburst ("WHACK!"): pops in, wobbles, holds long enough to read, then fades.
 struct ComicPop: View {
     let comic: Comic
     /// Your golfer, peeking in from the burst's lower corner (looks only).
@@ -680,7 +680,7 @@ struct ComicPop: View {
         .opacity(gone ? 0 : 1)
         .onAppear {
             withAnimation(.spring(response: 0.22, dampingFraction: 0.45)) { shown = true }
-            withAnimation(.easeIn(duration: 0.25).delay(0.6)) { gone = true }
+            withAnimation(.easeIn(duration: Comic.fadeTime).delay(comic.hold)) { gone = true }
         }
     }
 }
