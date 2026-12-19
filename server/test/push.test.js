@@ -29,7 +29,7 @@ before(async () => {
   rmSync(persist, { recursive: true, force: true });
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'daily-divot', '--local', '--persist-to', persist, '--file=schema.sql'], { stdio: 'ignore' });
   const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).replace(/\n/g, '\\n');
-  const vars = { OPEN_ALL_DAYS: 1, CHALLENGE_TTL_MS: 12000, APNS_URL: `http://127.0.0.1:${APNS}`, APNS_KEY_ID: 'TESTKEY123', APNS_KEY: pem };
+  const vars = { OPEN_ALL_DAYS: 1, MIN_BUILD: 0, CHALLENGE_TTL_MS: 12000, APNS_URL: `http://127.0.0.1:${APNS}`, APNS_KEY_ID: 'TESTKEY123', APNS_KEY: pem };
   dev = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', String(PORT), '--persist-to', persist,
     ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { stdio: 'ignore', detached: true });
   for (let i = 0; i < 100; i++) {
