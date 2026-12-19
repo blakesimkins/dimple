@@ -36,7 +36,7 @@ final class GreenGrid {
     }
 
     private static func mat(_ c: UIColor, _ opacity: Double) -> UnlitMaterial {
-        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        var m = UnlitMaterial.flat()
         m.color = .init(tint: c)
         m.blending = .transparent(opacity: .init(floatLiteral: Float(opacity)))
         m.faceCulling = .none

@@ -9,7 +9,6 @@ struct RootView: View {
     let game: Game
     let rig: SceneRig
     @Environment(\.scenePhase) private var scenePhase
-    @State private var updates: EventSubscription?
     /// Where the finger went down for the drag in progress (nil when no finger is down).
     @State private var touchStart: CGPoint?
     // Test builds: `-menu` opens the menu at launch (for screenshots).
@@ -19,15 +18,9 @@ struct RootView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                RealityView { content in
-                    content.camera = .virtual
-                    content.add(rig.root)
-                    updates = content.subscribe(to: SceneEvents.Update.self) { event in
-                        MainActor.assumeIsolated {
-                            game.tick(event.deltaTime)
-                            rig.update(game, dt: event.deltaTime)
-                        }
-                    }
+                SceneView(root: rig.root, background: UIColor(red: 0x7f/255, green: 0xd0/255, blue: 1, alpha: 1)) { dt in
+                    game.tick(dt)
+                    rig.update(game, dt: dt)
                 }
                 .ignoresSafeArea()
                 .gesture(

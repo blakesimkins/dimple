@@ -32,7 +32,7 @@ enum WorldBuilder {
 
     /// Unlit colour shown exactly as given (no tone mapping, which would turn white grey).
     static func bright(_ c: UIColor) -> UnlitMaterial {
-        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        var m = UnlitMaterial.flat()
         m.color = .init(tint: c)
         return m
     }
@@ -46,11 +46,11 @@ enum WorldBuilder {
     }
 
     static func cylinder(_ r: Double, _ h: Double, _ hex: String) -> ModelEntity {
-        ModelEntity(mesh: .generateCylinder(height: Float(h), radius: Float(r)), materials: [matte(hex)])
+        ModelEntity(mesh: .cylinderMesh(height: Float(h), radius: Float(r)), materials: [matte(hex)])
     }
 
     static func cone(_ r: Double, _ h: Double, _ hex: String) -> ModelEntity {
-        ModelEntity(mesh: .generateCone(height: Float(h), radius: Float(r)), materials: [matte(hex)])
+        ModelEntity(mesh: .coneMesh(height: Float(h), radius: Float(r)), materials: [matte(hex)])
     }
 
     static func at(_ e: Entity, _ x: Double, _ y: Double, _ z: Double) -> Entity {
@@ -238,7 +238,7 @@ enum WorldBuilder {
             g.position = c.position
             c.position = .zero
             g.addChild(c)
-            let outline = hull(.generateCylinder(height: 2, radius: 1), scale: 1)
+            let outline = hull(.cylinderMesh(height: 2, radius: 1), scale: 1)
             outline.scale = SIMD3(Float(o.r + 0.22), Float(h / 2 + 0.15), Float(o.r + 0.22))
             g.addChild(outline)
             shells.append(outline)
@@ -267,9 +267,9 @@ enum WorldBuilder {
             world.addChild(cupWell(H))
         } else {
             // Raised greens are solid blocks, so their cup stays a flat disc.
-            let cup = ModelEntity(mesh: .generateCylinder(height: 0.06, radius: 0.85), materials: [matte("#f4f1e6")])
+            let cup = ModelEntity(mesh: .cylinderMesh(height: 0.06, radius: 0.85), materials: [matte("#f4f1e6")])
             world.addChild(at(cup, H.cup.x, H.cup.y + 0.1, H.cup.z))
-            let hole = ModelEntity(mesh: .generateCylinder(height: 0.08, radius: 0.7), materials: [bright(UIColor(hex: "#3a3150"))])
+            let hole = ModelEntity(mesh: .cylinderMesh(height: 0.08, radius: 0.7), materials: [bright(UIColor(hex: "#3a3150"))])
             world.addChild(at(hole, H.cup.x, H.cup.y + 0.12, H.cup.z))
         }
         let pole = at(cylinder(0.12, 9, "#ffffff"), H.cup.x, H.cup.y + 4.5, H.cup.z)
@@ -289,9 +289,9 @@ enum WorldBuilder {
 
         // Tee peg: the ball sits up on it for the tee shot (SceneRig lifts the drawn ball to match).
         let peg = Entity()
-        let stem = ModelEntity(mesh: .generateCylinder(height: 0.42, radius: 0.05), materials: [matte("#ffffff")])
+        let stem = ModelEntity(mesh: .cylinderMesh(height: 0.42, radius: 0.05), materials: [matte("#ffffff")])
         stem.position = [0, 0.1, 0]
-        let cup = ModelEntity(mesh: .generateCone(height: 0.12, radius: 0.13), materials: [matte("#ffffff")])
+        let cup = ModelEntity(mesh: .coneMesh(height: 0.12, radius: 0.13), materials: [matte("#ffffff")])
         cup.orientation = simd_quatf(angle: .pi, axis: [1, 0, 0])
         cup.position = [0, 0.27, 0]
         peg.addChild(stem)
@@ -357,7 +357,7 @@ enum WorldBuilder {
                 matte(c.stripe ? UIColor(hex: c.hex).mixed(with: .white, 0.13) : UIColor(hex: c.hex))
             })
         case let .picture(pos, nrm, uv, idx, image):
-            guard let tex = try? TextureResource(image: image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { return nil }
+            guard let tex = try? TextureResource.make(image, options: .init(semantic: .color, mipmapsMode: .allocateAndGenerateAll)) else { return nil }
             var desc = MeshDescriptor(name: "terrain")
             desc.positions = MeshBuffers.Positions(pos)
             desc.normals = MeshBuffers.Normals(nrm)
@@ -787,7 +787,7 @@ enum WorldBuilder {
             ctx.fill(CGRect(x: k * c, y: 0, width: c, height: c))
         }
         guard let img = ctx.makeImage() else { return nil }
-        return try? TextureResource(image: img, options: .init(semantic: .color, mipmapsMode: .none))
+        return try? TextureResource.make(img, options: .init(semantic: .color, mipmapsMode: .none))
     }
 
     static func decor(_ kind: String) -> Entity {
@@ -805,7 +805,7 @@ enum WorldBuilder {
             }
         case "spire":
             g.addChild(at(cone(2, 7, "#3a2530"), 0, 3, 0))
-            let ember = ModelEntity(mesh: .generateCone(height: 1.4, radius: 0.8), materials: [glow("#ff7a2f")])
+            let ember = ModelEntity(mesh: .coneMesh(height: 1.4, radius: 0.8), materials: [glow("#ff7a2f")])
             g.addChild(at(ember, 0, 6.4, 0))
         default:
             g.addChild(at(box(1, 1, 1, "#888888"), 0, 0.5, 0))
@@ -923,6 +923,6 @@ enum WorldBuilder {
         guard let grad = CGGradient(colorsSpace: space, colors: colors, locations: [0, 0.5, 1]) else { return nil }
         ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: h), end: CGPoint(x: 0, y: 0), options: [])
         guard let img = ctx.makeImage() else { return nil }
-        return try? TextureResource(image: img, options: .init(semantic: .color))
+        return try? TextureResource.make(img, options: .init(semantic: .color))
     }
 }

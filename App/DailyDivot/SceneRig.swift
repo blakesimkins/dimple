@@ -85,17 +85,17 @@ final class SceneRig {
         root.addChild(greenGrid.root)
 
         ball = ModelEntity(mesh: BallTexture.mesh(radius: 0.45), materials: [SimpleMaterial(color: .white, roughness: 0.6, isMetallic: false)])
-        stripe = ModelEntity(mesh: .generateCylinder(height: 0.07, radius: 0.452), materials: [WorldBuilder.matte("#ff4d4d")])
+        stripe = ModelEntity(mesh: .cylinderMesh(height: 0.07, radius: 0.452), materials: [WorldBuilder.matte("#ff4d4d")])
         stripe.orientation = simd_quatf(angle: .pi / 2, axis: [1, 0, 0])
         ball.addChild(stripe)
-        ball.components.set(DynamicLightShadowComponent(castsShadow: false))
+        ball.castsNoShadow()
         root.addChild(ball)
 
         ballRing = ModelEntity(mesh: WorldBuilder.ringMesh(inner: 0.8, outer: 1.1, segments: 28), materials: [WorldBuilder.bright(UIColor(hex: "#ffd23f"))])
         root.addChild(ballRing)
 
         // The landing spot: a plain, soft white mark on the grass. No rings, no outline.
-        var markMat = UnlitMaterial(applyPostProcessToneMap: false)
+        var markMat = UnlitMaterial.flat()
         markMat.color = .init(tint: .white)
         markMat.blending = .transparent(opacity: .init(floatLiteral: 0.75))
         landRing = ModelEntity(mesh: WorldBuilder.ringMesh(inner: 0, outer: 1.6, segments: 40), materials: [markMat])
@@ -103,7 +103,7 @@ final class SceneRig {
         root.addChild(landRing)
 
         // Putting line: short flat dashes laid on the green (each is a thin box along +z).
-        var dashMat = UnlitMaterial(applyPostProcessToneMap: false)
+        var dashMat = UnlitMaterial.flat()
         dashMat.color = .init(tint: .white)
         dashMat.blending = .transparent(opacity: .init(floatLiteral: 0.7))
         let dashMesh = MeshResource.generateBox(width: 0.16, height: 0.02, depth: 0.55)
@@ -113,13 +113,13 @@ final class SceneRig {
             root.addChild(d)
             dots.append(d)
         }
-        arrow = ModelEntity(mesh: .generateCone(height: 1.8, radius: 0.8), materials: [WorldBuilder.bright(.white)])
+        arrow = ModelEntity(mesh: .coneMesh(height: 1.8, radius: 0.8), materials: [WorldBuilder.bright(.white)])
         arrow.isEnabled = false
         root.addChild(arrow)
 
         // The flight arc: a flat, see-through white ribbon that always faces the camera.
         // Rebuilt when the aim changes or the camera has moved enough to change how it faces.
-        var tubeMat = UnlitMaterial(applyPostProcessToneMap: false)
+        var tubeMat = UnlitMaterial.flat()
         tubeMat.color = .init(tint: .white)
         tubeMat.blending = .transparent(opacity: .init(floatLiteral: 0.4))
         tubeMat.faceCulling = .none
@@ -148,17 +148,17 @@ final class SceneRig {
         landMark.isEnabled = false
         root.addChild(landMark)
         // A small soft dark spot under the ball, so a white ball still reads on snow and ice.
-        var shMat = UnlitMaterial(applyPostProcessToneMap: false)
+        var shMat = UnlitMaterial.flat()
         shMat.color = .init(tint: UIColor(hex: SurfaceColor.ink))
         shMat.blending = .transparent(opacity: .init(floatLiteral: 0.35))
         ballShadow = ModelEntity(mesh: WorldBuilder.ringMesh(inner: 0, outer: 0.42, segments: 24), materials: [shMat])
         root.addChild(ballShadow)
 
-        beamCore = ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.22), materials: [WorldBuilder.bright(.white)])
-        var glow = UnlitMaterial(applyPostProcessToneMap: false)
+        beamCore = ModelEntity(mesh: .cylinderMesh(height: 1, radius: 0.22), materials: [WorldBuilder.bright(.white)])
+        var glow = UnlitMaterial.flat()
         glow.color = .init(tint: UIColor(hex: "#ffd23f"))
         glow.blending = .transparent(opacity: .init(floatLiteral: 0.45))
-        beamGlow = ModelEntity(mesh: .generateCylinder(height: 1, radius: 0.75), materials: [glow])
+        beamGlow = ModelEntity(mesh: .cylinderMesh(height: 1, radius: 0.75), materials: [glow])
         beam.addChild(beamGlow)
         beam.addChild(beamCore)
         let sparkColors = ["#ffd23f", "#ff4f6e", "#4fc3f7", "#78db6a", "#ffffff", "#c39bff"]
@@ -178,7 +178,7 @@ final class SceneRig {
                                                   .sand: ["#ffe399", "#f1cf7e", "#fff1c4"],
                                                   .lava: ["#ff7a1a", "#ffd23f", "#ff4f2e"]]
         for (k, hexes) in colors { puffMats[k] = hexes.map { WorldBuilder.bright(UIColor(hex: $0)) } }
-        var ringMat = UnlitMaterial(applyPostProcessToneMap: false)
+        var ringMat = UnlitMaterial.flat()
         ringMat.color = .init(tint: .white)
         ringMat.blending = .transparent(opacity: .init(floatLiteral: 0.85))
         splashRing = ModelEntity(mesh: WorldBuilder.ringMesh(inner: 0.8, outer: 1.0, segments: 40), materials: [ringMat])
@@ -217,7 +217,7 @@ final class SceneRig {
     /// Rain on practice holes set to rain: thin streaks falling round the camera, leaning with the wind.
     private func updateRain(_ g: Game, _ H: Hole, dt: Double) {
         if drops.isEmpty {
-            var m = UnlitMaterial(applyPostProcessToneMap: false)
+            var m = UnlitMaterial.flat()
             m.color = .init(tint: UIColor(white: 0.92, alpha: 1))
             m.blending = .transparent(opacity: .init(floatLiteral: 0.6))
             let mesh = MeshResource.generateBox(width: 0.045, height: 2.2, depth: 0.045)
@@ -719,7 +719,7 @@ final class SceneRig {
                 let bounds = text.visualBounds(relativeTo: nil)
                 text.position = [-bounds.center.x, 0, 0]
                 label.addChild(text)
-                label.components.set(BillboardComponent())
+                label.faceCamera()
                 root.addChild(label)
                 return (ball, label)
             }
@@ -744,6 +744,8 @@ final class SceneRig {
             placed.append(b)
             e.label.position = f3(b.x, b.y + 0.8 + 0.5 * Double(k) + 0.75 * Double(k) * Double(stack), b.z)
             e.label.scale = SIMD3(repeating: k)
+            // iOS 17 has no BillboardComponent: turn the name to the camera by hand.
+            if #unavailable(iOS 18.0) { e.label.orientation = camera.orientation(relativeTo: nil) }
         }
     }
 
