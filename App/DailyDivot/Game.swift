@@ -1067,7 +1067,11 @@ final class Game {
     /// Advance the game by one rendered frame.
     func tick(_ rawDt: Double) {
         // Nothing moves behind the launch picture or the menu, so the hole intro and friends' shots aren't missed.
-        if onHold { return }
+        if onHold {
+            // The word's fade runs on its own clock, so drop it rather than leave it frozen and unseen.
+            if comic != nil { comic = nil; nextComic = nil }
+            return
+        }
         // Practice hole: the flight slows right down while the coach explains spin.
         let dt = min(0.05, rawDt) * (coachTip == .spin ? 0.35 : 1)
         time += dt
